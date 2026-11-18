@@ -4689,8 +4689,13 @@ def build_and_connect_rig(bs_node, rows, soft_blend_pairs=None, soft_blend_curve
     pending_conds  = {}  # ctrl ->[cond_name, ...]
 
     # ── Phase 0: wipe custom attrs on involved controllers ────────────────────
-    # Delete every user-defined attr (including hasLimits) so the build starts
-    # from a clean state: no stale locks, no leftover attrs from old mappings.
+    # Delete the visible user-defined attrs (including hasLimits) so the build
+    # starts from a clean state: no stale locks, no leftover attrs from old
+    # mappings. Hidden attrs (not keyable, not in the Channel Box) are rig
+    # metadata, never made by the Rig Connector: mGear isCtl, ctl_role,
+    # shifter_name, uiHost, invTx..., or tags of other tools. They are kept.
+    # On a mGear ui host (its message feeds a uiHost_cnx) the animation attrs
+    # belong to the rig too: only hasLimits is deleted, the others are reused.
     # hasLimits is recreated in Phase 0.5 — BEFORE custom attrs — so it lands
     # immediately after the native visibility attribute in the Channel Box.
     _native_attrs = set(_RC_LIMIT_INFO) | _SCALE_ATTRS
@@ -4699,15 +4704,30 @@ def build_and_connect_rig(bs_node, rows, soft_blend_pairs=None, soft_blend_curve
     for _ctrl in _ctrls_in_build:
         if not cmds.objExists(_ctrl):
             continue
+        _ui_host = any(
+            p.split(".")[-1].startswith("uiHost_cnx")
+            for p in cmds.listConnections(f"{_ctrl}.message", source=False,
+                                          destination=True, plugs=True) or [])
         for _attr in (cmds.listAttr(_ctrl, userDefined=True) or []):
             if _attr in _native_attrs:
                 continue
             _full = f"{_ctrl}.{_attr}"
-            if cmds.objExists(_full):
+            if not cmds.objExists(_full):
+                continue
+            if _attr != "hasLimits":
+                if _ui_host:
+                    continue
                 try:
-                    cmds.deleteAttr(_full)
+                    _visible = (cmds.getAttr(_full, keyable=True)
+                                or cmds.getAttr(_full, channelBox=True))
                 except Exception:
-                    pass
+                    _visible = False  # compound / message attrs
+                if not _visible:
+                    continue
+            try:
+                cmds.deleteAttr(_full)
+            except Exception:
+                pass
 
     # ── Phase 0.5: create hasLimits FIRST (before custom attrs) ──────────────
     # Excludes skinning_ctrl controllers — they get no hasLimits.
