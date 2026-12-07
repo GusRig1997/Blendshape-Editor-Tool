@@ -4,7 +4,7 @@ import sys
 project   = "Blendshape Editor"
 copyright = "2026"
 author    = ""
-release   = "v.04.00"
+release   = "v.05.61"
 
 extensions = [
     "sphinx.ext.autosectionlabel",

@@ -1,4 +1,4 @@
-Blendshape Editor  v.05.55
+Blendshape Editor  v.05.61
 ==========================
 
 A Maya PySide6 tool for creating, editing, and managing blendShape targets —

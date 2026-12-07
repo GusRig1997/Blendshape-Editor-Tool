@@ -1,5 +1,18 @@
 # Changelog — Blendshape Editor
 
+## v.05.61
+
+**Symmetric reference mirror + one undo per click + Deltas Scale XYZ + Rig Connector metadata fix**
+
+- **Create Opposite — symmetric reference**: right-click on Create Opposite > "Set Symmetric Reference from Selection" to flip a target on an asymmetric mesh through a symmetric copy of it (vertex pairs and sides come from the reference, deltas mirrored in base object space). Checked "Symmetric Reference: <name>" entry: uncheck to go back to Maya's Flip Target. Mirror map cached per axis; status warns when the reference itself is not fully symmetric
+- **Mirror Target +X -> -X / -X -> +X**: new right-click entries, mirror one side of the target onto the other in place (needs a symmetric reference)
+- New core functions `build_reference_mirror_map(ref_mesh, axis)` and `mirror_target_with_reference(bs, idx, ref, axis, mode, direction)`
+- **One undo per click**: every method connected to a button, menu or signal is wrapped in an undo chunk at import (`_wrap_ui_slots_in_undo_chunks`, 175 methods), so one Ctrl+Z reverts a whole click. Create Opposite, Edge Loop Split, CTJ / wire weight mirror, Swap Names, Unlink Mirrors, Match to List, Clean Deformed Mesh and Delta Mush Cleaner had none before. New buttons are covered automatically
+- **Deltas Scale XYZ fix**: the X / Y / Z fields were always linked, so they could never take different values. Now X / Y / Z are selected (linked) by default, click one axis to edit it alone, Shift+click to add one; Reset settings selects them again
+- **Add / Sub deltas tooltips**: selection order spelled out (1. target A, the one modified, 2. Ctrl+click the target(s) added / subtracted)
+- **Rig Connector — Build & Connect keeps rig metadata**: Phase 0 no longer deletes hidden user attributes of the controllers (mGear `isCtl`, `ctl_role`, `uiHost`, `compRoot`...); only visible attributes and `hasLimits` are cleaned. On a mGear ui host only `hasLimits` is deleted and the animation attributes are reused
+- **Split Target icon** renamed `split_target.png` (`split.png` is a Maya built-in icon name, the shelf button showed Maya's icon); installer updated
+
 ## v.05.60
 
 **Faster delta ops + Wrap / Extract fixes + Shape Editor groups + Rig Connector UI**

@@ -42,6 +42,14 @@ curve-based lip/mouth wire rig.
 
 See [versions.md](versions.md) for the full changelog.
 
+**v.05.61** (latest)
+- Create Opposite: symmetric reference mesh to flip / mirror targets on an asymmetric mesh
+- One Ctrl+Z per click for every UI action
+- Deltas Scale X / Y / Z fields can differ; Rig Connector keeps mGear metadata attrs
+
+**v.05.60**
+- Delta ops 3-10x faster; Wrap / Extract fixes, Overwrite, Keep groups, Skip empty; Rig Connector UI
+
 **v.05.02**
 - Shelf restructured: 4×2 sculpt brush grid, new button grouping with spaced separators
 - Actions section removed: Create Opposite on shelf (right-click for axis), Apply Moves + Bake Deformers moved to Modify Deltas
