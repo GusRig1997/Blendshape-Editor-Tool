@@ -19,7 +19,7 @@ import shutil
 TOOL_NAME   = "blendshape_ui"
 TOOL_LABEL  = "Blendshape Editor"
 SHELF_LABEL = "BSEdtr"
-ICON_NAME   = "split.png"
+ICON_NAME   = "split_target.png"  # not "split.png": Maya has a built-in icon with that name, it wins on the shelf
 
 # ─── Maya paths ───────────────────────────────────────────────────────────────
 

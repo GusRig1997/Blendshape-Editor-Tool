@@ -1571,6 +1571,131 @@ def do_flip_target(bs_node, logical_index, base_shape, mirror_direction,
     print(f"Flip : {bs_node}.w[{logical_index}] ({symmetry_axis})")
 
 
+# ── Mirror through a symmetric reference mesh ─────────────────────────────────
+# For an asymmetric base mesh: the vertex pairs are found on a symmetric
+# "buffer" copy with the same topology (e.g. the modeling's Body_sym), so the
+# asymmetry of the base never changes which vertex receives which delta.
+# Deltas are mirrored in the base's object space.
+
+_AXIS_INDEX = {"x": 0, "y": 1, "z": 2}
+
+
+def _mesh_object_points(mesh):
+    import maya.api.OpenMaya as om
+    sel = om.MSelectionList()
+    sel.add(_get_mesh_shape(mesh))
+    pts = om.MFnMesh(sel.getDagPath(0)).getPoints(om.MSpace.kObject)
+    return [(p.x, p.y, p.z) for p in pts]
+
+
+def build_reference_mirror_map(ref_mesh, axis="x"):
+    """
+    Finds the mirror vertex of every vertex of ref_mesh (a symmetric mesh,
+    symmetric about its object-space plane axis = 0).
+    Returns (mirror, side, max_error):
+      mirror[i]  index of the vertex at the mirrored position of vertex i
+                 (i itself for a vertex on the symmetry plane)
+      side[i]    +1 / -1 / 0 (on the plane), from the reference positions
+      max_error  largest distance between a mirrored position and its match,
+                 in scene units (0 for a perfectly symmetric reference)
+    """
+    a = _AXIS_INDEX[axis.lower()[-1]]
+    pts = _mesh_object_points(ref_mesh)
+    n = len(pts)
+    if not n:
+        raise ValueError(f"'{ref_mesh}' has no vertices")
+    # Cell size from the mean edge length of a few faces
+    import maya.api.OpenMaya as om
+    sel = om.MSelectionList()
+    sel.add(_get_mesh_shape(ref_mesh))
+    it = om.MItMeshEdge(sel.getDagPath(0))
+    lengths = []
+    while not it.isDone() and len(lengths) < 2000:
+        lengths.append(it.length(om.MSpace.kObject))
+        it.next()
+    cell = max(sum(lengths) / max(len(lengths), 1), 1e-6)
+    grid = {}
+    for i, p in enumerate(pts):
+        key = (int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell)), int(math.floor(p[2] / cell)))
+        grid.setdefault(key, []).append(i)
+    plane_tol = cell * 0.05
+    mirror, side, max_err = [0] * n, [0] * n, 0.0
+    for i, p in enumerate(pts):
+        q = list(p)
+        q[a] = -q[a]
+        k = (int(math.floor(q[0] / cell)), int(math.floor(q[1] / cell)), int(math.floor(q[2] / cell)))
+        best, best_d = i, None
+        for r in (1, 2, 4):
+            for dx in range(-r, r + 1):
+                for dy in range(-r, r + 1):
+                    for dz in range(-r, r + 1):
+                        for j in grid.get((k[0] + dx, k[1] + dy, k[2] + dz), ()):
+                            pj = pts[j]
+                            d = (pj[0] - q[0]) ** 2 + (pj[1] - q[1]) ** 2 + (pj[2] - q[2]) ** 2
+                            if best_d is None or d < best_d:
+                                best, best_d = j, d
+            if best_d is not None:
+                break
+        mirror[i] = best
+        max_err = max(max_err, math.sqrt(best_d or 0.0))
+        side[i] = 0 if abs(p[a]) <= plane_tol else (1 if p[a] > 0 else -1)
+    return mirror, side, max_err
+
+
+@undo_chunk
+def mirror_target_with_reference(bs_node, logical_index, ref_mesh, axis="x",
+                                 mode="flip", direction=1, mirror_map=None):
+    """
+    Mirrors or flips a target using the vertex pairs of a symmetric reference
+    mesh (same topology as the blendShape base mesh).
+
+    mode "flip"   : every vertex takes the mirrored delta of its pair
+                    (left <-> right swapped, like Flip Target)
+    mode "mirror" : the side `direction` (+1 = positive side of the axis on
+                    the reference) is copied onto the other side; vertices on
+                    the symmetry plane lose their component along the axis
+                    (like Mirror Target)
+    mirror_map    : optional result of build_reference_mirror_map(), to reuse
+                    it over several targets
+    Returns the number of vertices written.
+    """
+    a = _AXIS_INDEX[axis.lower()[-1]]
+    base_mesh = get_base_mesh(bs_node)
+    n_base = cmds.polyEvaluate(base_mesh, vertex=True)
+    n_ref = cmds.polyEvaluate(ref_mesh, vertex=True)
+    if n_base != n_ref:
+        raise ValueError(
+            f"Reference '{ref_mesh}' has {n_ref} vertices, base mesh '{base_mesh}' has {n_base}: "
+            "the reference must have the same topology")
+    mirror, side, _err = mirror_map or build_reference_mirror_map(ref_mesh, axis)
+
+    def flip(d):
+        d = list(d)
+        d[a] = -d[a]
+        return d
+
+    written = 0
+    with shape_editor_selection_preserved():
+        with regen_mesh(bs_node, logical_index) as mesh_shape:
+            old = [_read_pnts_delta(mesh_shape, i) for i in range(n_base)]
+            for i in range(n_base):
+                if mode == "flip":
+                    new = flip(old[mirror[i]])
+                elif side[i] == 0:
+                    new = list(old[i])
+                    new[a] = 0.0
+                elif side[i] == direction:
+                    continue
+                else:
+                    new = flip(old[mirror[i]])
+                if any(abs(new[c] - old[i][c]) > 1e-9 for c in range(3)):
+                    _write_pnts_delta(mesh_shape, i, *new)
+                    written += 1
+    print(f"Mirror ({mode}) through reference '{ref_mesh}': {bs_node}.w[{logical_index}], "
+          f"{written} verts written")
+    return written
+
+
 
 
 def multiply_target_deltas(bs_node, logical_index, fx, fy, fz, vtx_indices=None):
