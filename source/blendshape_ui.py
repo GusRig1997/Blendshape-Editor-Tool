@@ -4586,7 +4586,7 @@ class NamingConventionDialog(QtWidgets.QDialog):
 class BlendshapeEditorUI(MayaQWidgetDockableMixin, QtWidgets.QWidget):
 
     TOOL_NAME = "BlendshapeEditorUI"
-    VERSION   = "v.05.60"
+    VERSION   = "v.05.61"
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)

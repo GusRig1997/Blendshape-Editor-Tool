@@ -1,6 +1,105 @@
 Changelog
 =========
 
+v.05.61
+-------
+
+**Create Opposite — symmetric reference**
+
+- Right-click on **Create Opposite** > *Set Symmetric Reference from Selection*:
+  flips a target on an asymmetric mesh through a symmetric copy of it (vertex
+  pairs and sides come from the reference). Uncheck *Symmetric Reference: <name>*
+  to go back to Maya's Flip Target.
+- New right-click entries **Mirror Target +X -> -X / -X -> +X** (in place).
+- New core functions ``build_reference_mirror_map()`` and
+  ``mirror_target_with_reference()``.
+
+**Undo**
+
+- Every button, menu entry and signal of the UI runs in a single undo chunk:
+  one Ctrl+Z reverts a whole click (Create Opposite, Edge Loop Split and
+  several others had none).
+
+**Fixes**
+
+- **Deltas Scale**: X / Y / Z fields can take different values (axes linked by
+  default, click one axis to edit it alone, Shift+click to add one).
+- **Add / Sub deltas** tooltips: selection order spelled out (target A first).
+- **Rig Connector**: Build & Connect keeps hidden rig metadata attributes of the
+  controllers (mGear ``isCtl``, ``ctl_role``, ``uiHost``...).
+- Split Target icon renamed ``split_target.png`` (``split.png`` is a Maya
+  built-in icon name).
+
+----
+
+v.05.60
+-------
+
+**Faster delta ops, Wrap / Extract fixes, Shape Editor groups, Rig Connector UI**
+
+- Delta operations 3-10x faster (regen mesh ``pnts[]`` read and written in batch).
+- Wrap created with Maya's factory settings; evaluated right after creation
+  (first extracted target could come out empty after an undo); receiver's
+  active targets set to 0 during extraction.
+- **Extract Only**: same capture as Extract Wrap (combinations OK), 3 selection modes.
+- **Overwrite** replaces only the deltas of the existing target (connections,
+  index, group, painted weights, combination kept).
+- **Keep groups** rebuilds the source's Shape Editor groups on the receiver;
+  **Skip empty** ignores targets under a threshold (default 0.001).
+- Wrap options in a collapsible **Extract Settings** block.
+- **Rig Connector**: new layout (Mapping File / BlendShape groups, Row Options
+  sidebar, Disconnect All with confirmation, Build & Connect bar).
+
+----
+
+v.05.59
+-------
+
+**Code refactor + Bake Deformer combination fix + installer preset copy**
+
+- Core refactor with context managers (``frozen_bs_weights``, ``regen_mesh``,
+  ``shape_editor_selection_preserved``) and ``pnts[]`` helpers, no behavior change.
+- **Bake Deformer**: combination targets baked correctly; one pass per blendShape node.
+- Split presets loaded from ``maya/prefs`` first; JSON browser fix.
+- Installer copies ``.json``, ``.wirepreset``, ``.splt`` presets to ``maya/prefs``.
+
+----
+
+v.05.58
+-------
+
+**Wire & CTJ — Weight tools, UI overhaul, file system, Edge Loop Split fix**
+
+- Single undo for wire / CTJ smooth and hammer weights; CTJ smooth uses the same
+  Laplacian flood as the wire smooth (no Paint tool, selection kept).
+- See ``versions.md`` for the full list.
+
+----
+
+v.05.57
+-------
+
+**Wire Setup — AutoPaint overhaul**
+
+- Geodesic distance (on-surface Dijkstra) instead of Euclidean distance.
+- Default Min / Max distances 1.0 / 3.0.
+- Loop completion with ``polySelect`` (no selection change); non-blocking fallback dialog.
+- ``wire_crv`` hidden after setup; first shape curve shown.
+
+----
+
+v.05.56
+-------
+
+**Wire Setup — Compute AutoPaint, Delete Setup buttons**
+
+- New **Compute AutoPaint** toggle: completes the half edge loop and paints the
+  wire weights with a Min / Max falloff.
+- New **Delete Wire Setup** and **Delete CTJ Setup** buttons.
+- 25 unused icons removed.
+
+----
+
 v.05.55
 -------
 
